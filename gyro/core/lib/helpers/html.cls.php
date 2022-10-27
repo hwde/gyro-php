@@ -385,7 +385,7 @@ class html
 	 * @param array $selected_values Selectd values
 	 * @return unknown
 	 */
-	private static function options($options, $selected_values) {
+	public static function options($options, $selected_values) {
 		$opts = '';
 		foreach($options as $option => $display) {
 			$opts .= "\n" . self::option($option, $display, $selected_values);
