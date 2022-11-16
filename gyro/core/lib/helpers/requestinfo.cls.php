@@ -27,7 +27,7 @@ class RequestInfo {
 	 * @return RequestInfo
 	 */
 	public static function current() {
-		if (self::$_current === null) {
+		if (is_null(self::$_current)) {
 			self::$_current = new RequestInfo($_SERVER);
 		}
 		return clone(self::$_current);
@@ -220,5 +220,14 @@ class RequestInfo {
 	public function header_value($name) {
 		$translated_name = 'HTTP_' . strtoupper(str_replace('-', '_', $name));
 		return trim(Arr::get_item($this->data, $translated_name, ''));
+	}
+
+	/**
+	 * Referer as string
+	 *
+	 * @return string
+	 */
+	public function referer() {
+		return Arr::get_item($this->data, 'HTTP_REFERER', '');
 	}
 }
