@@ -15,14 +15,14 @@ class Session {
 	const STARTED_BY_GYRO = '_GYSS__';
 	const FINGERPRINT = '_GYRO_FINGERPRINT_';
 	
-	private static $handler;
+	private static SessionHandlerInterface $handler;
 	
 	/**
 	 * Set session handler instance
 	 * 
 	 * @param ISessionHandler $handler
 	 */
-	public static function set_handler($handler) {
+	public static function set_handler(SessionHandlerInterface $handler) {
 		self::$handler = $handler;
 	}
 
@@ -33,14 +33,7 @@ class Session {
 	 */
 	private static function init_handler() {
 		if (self::$handler) {
-			session_set_save_handler(
-				array(self::$handler, 'open'), 
-				array(self::$handler, 'close'), 
-				array(self::$handler, 'read'), 
-				array(self::$handler, 'write'), 
-				array(self::$handler, 'destroy'), 
-				array(self::$handler, 'gc')
-			);					
+			session_set_save_handler(self::$handler, true);
 		}
 	}
 	
@@ -91,7 +84,7 @@ class Session {
 			$cookie_params['httponly'] = false;
 		} 
 		$lifetime = $cookie_params['lifetime'];
-		$expire = empty($lifetime) ? null : time() + $lifetime;
+		$expire = empty($lifetime) ? 0 : time() + $lifetime;
 		setcookie(
 			session_name(), session_id(), $expire, 
 			$cookie_params['path'], $cookie_params['domain'], 

@@ -10,6 +10,7 @@
  * @ingroup Lib
  */
 class Url {
+    private $url;
 	const TEMPORARY = false;
 	const PERMANENT = true;
 	

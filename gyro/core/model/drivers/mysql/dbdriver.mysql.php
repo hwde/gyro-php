@@ -94,7 +94,7 @@ class DBDriverMysql implements IDBDriver {
 				$err->merge($this->conn->connect_error);
 			}
 			if ($err->is_ok()) {
-				$this->conn->set_charset(GyroLocale::get_charset());
+				$this->conn->set_charset('utf8mb4');//GyroLocale::get_charset()
 				if ($this->type == self::PRIMARY) {
 					$err->merge($this->make_default());
 				}

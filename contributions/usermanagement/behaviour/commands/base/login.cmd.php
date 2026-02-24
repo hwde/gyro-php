@@ -33,7 +33,7 @@ class LoginUsersBaseCommand extends CommandChain {
 			if ($ret->is_ok()) {
 				$this->set_result($user);
 				switch ($user->status) {
-					case Users::STATUS_UNCONFIRMED;
+                    case Users::STATUS_UNCONFIRMED:
 						$ret->append(tr('Your account has not yet been activated', 'users')); 
 						break;
 					case Users::STATUS_ACTIVE:

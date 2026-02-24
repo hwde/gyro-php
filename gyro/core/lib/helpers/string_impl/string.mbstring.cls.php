@@ -71,11 +71,11 @@ class StringMBString {
 		return mb_strlen($val, GyroLocale::get_charset());
 	}
 
-	public function strpos($haystack, $needle, $offset = NULL) {
+	public function strpos($haystack, $needle, $offset = 0) {
 		return mb_strpos($haystack, $needle, $offset, GyroLocale::get_charset());
 	}
 
-	public function stripos($haystack, $needle, $offset = NULL) {
+	public function stripos($haystack, $needle, $offset = 0) {
 		return mb_stripos($haystack, $needle, $offset, GyroLocale::get_charset());
 	}
 
