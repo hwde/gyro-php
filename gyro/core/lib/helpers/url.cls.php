@@ -10,16 +10,22 @@
  * @ingroup Lib
  */
 class Url {
-    private $url;
 	const TEMPORARY = false;
 	const PERMANENT = true;
 	
 	const ABSOLUTE = 'absolute';
 	const RELATIVE = 'relative';
-	
+
+	// Encode params, but decode first. Usually a good choice
 	const ENCODE_PARAMS = 'encode';
+	// Decode params only
 	const NO_ENCODE_PARAMS = 'encodenot';
+	// Leave params untouched
 	const PARAMS_UNCHANGED = 'unchanged';
+	// Encode params, do not decode first
+	const FORCE_ENCODE_PARAMS = 'forceencode';
+
+	const ENCODE_HOST = 'encode';
 
 	/**
 	 * When parsing, accept only HTTP URLs, and force so
@@ -49,6 +55,11 @@ class Url {
 	 * resource than http://example.com/index.html)	 *
 	 */
 	private $has_empty_query = false;
+
+    /**
+     * @var string Store the URL when sleep() is invcked
+     */
+    private $url = '';
 
 	/**
 	 * Constructor
@@ -115,7 +126,12 @@ class Url {
 	 * @param int $policy If set to HTTP_ONLY, it will only parse http/https URLs
 	 */
 	protected function parse($url, $fallback_host = '', $policy = self::HTTP_ONLY) {
-		$url = trim($url);
+		if (is_string($url)) {
+			$url = trim($url);
+		} else {
+			$url = '';
+		}
+
 		$data = array();
 		if (!empty($url)) {
 			$data = $this->do_parse_url($url, $fallback_host, $policy);
@@ -200,8 +216,26 @@ class Url {
 	 * Called to unserialize
 	 */
 	public function __wakeup() {
-		$this->parse($this->url); 
+        if ($this->url) {
+            $this->parse($this->url);
+        }
 	}
+
+    public function __serialize() {
+        $ret = array(
+            'url' => $this->build()
+        );
+        return $ret;
+    }
+
+    public function __unserialize(array $data) {
+        // Fallback to __sleepp() format if not in __serialize() format in case
+        // data was stored with PHP 8.4 or earlier and is read with PHP 8.5+
+        $url = $data['url'] ?? $data["\0Url\0url"] ?? '';
+        if ($url) {
+            $this->parse($url);
+        }
+    }
 	
 	/**
 	 * Compare this URL to an other
@@ -626,7 +660,7 @@ class Url {
 		$ret = !$this->is_empty();
 		
 		$src_host = $this->get_host();
-		if ($this->support_unicode_domains) {
+		if ($this->support_unicode_domains && $src_host) {
 			$src_host = idn_to_ascii($src_host,0, INTL_IDNA_VARIANT_UTS46);
 		}
 		if ($ret && !Validation::is_ip($src_host)) {
@@ -941,6 +975,8 @@ class UrlQueryItem {
 				return str_replace(' ', '+', urlencode(urldecode($value)));
 			case Url::NO_ENCODE_PARAMS:
 				return GyroString::convert(urldecode($value));
+			case Url::FORCE_ENCODE_PARAMS:
+				return str_replace(' ', '+', urlencode($value));
 			case Url::PARAMS_UNCHANGED:
 			default:
 				// Do nothing

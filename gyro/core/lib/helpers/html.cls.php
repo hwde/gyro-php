@@ -31,9 +31,13 @@ class html
 	 */
 	public static function a($text, $href, $descr, $attrs = array()) {
 		// We need path here, but cannot rely on URL class, since href may be
-		// horribly broken 
+		// horribly broken
+		if (is_null($href)) {
+			$href = '';
+		}
+
 		$url = str_replace(Config::get_url(Config::URL_SERVER), "", $href);
-		$url = str_replace(Config::get_url(Config::URL_SERVER_SAFE), "", $href);
+		$url = str_replace(Config::get_url(Config::URL_SERVER_SAFE), "", $url);
 
 		if (Url::current()->is_ancestor_of($url)) {
 	  		html::_appendClass($attrs, 'active');
@@ -249,20 +253,21 @@ class html
 	}
 
 
-	/**
-	 * Returns HTML code for a list
-	 * 
-	 * The list's items are provided with special classes:
-	 * 
-	 * - Even/uneven
-	 * - First and last 
-	 *
-	 * @param array $items Array of list items
-	 * @param string $cls Possible class name. The class is assigned to both items and container (ul/ol)
-	 * @param Boolean True if list should be ordered, that is coantiner shouldbe ol not ul
-	 * @return String
-	 */
-	public static function li($items, $cls = '', $useOrdered = false) {
+    /**
+     * Returns HTML code for a list
+     *
+     * The list's items are provided with special classes:
+     *
+     * - Even/uneven
+     * - First and last
+     *
+     * @param array $items Array of list items
+     * @param string $cls Possible class name. The class is assigned to both items and container (ul/ol)
+     * @param bool $useOrdered If true, ooutputs an ordered list (ol), instead an unordered list (ul)
+     * @param bool $copy_cls_to_items If true, copy classes to both list (ul/ol) and list items (li>)
+     * @return String
+     */
+	public static function li($items, $cls = '', $useOrdered = false, $copy_cls_to_items = true) {
 		$c = count($items);
 		if ($c == 0) {
 			return ''; 
@@ -271,7 +276,11 @@ class html
 		$li = '';
 		$i = 0;
 		foreach($items as $item) {
-			$arr_cls = array($cls);
+			if ($copy_cls_to_items) {
+				$arr_cls = array($cls);
+			} else {
+				$arr_cls = array();
+			}
 			$arr_cls[] = (++$i % 2) ? 'uneven' : 'even';
 			if ($i === 1) {
 				$arr_cls[] = 'first';
@@ -442,7 +451,9 @@ class html
 	 * @return string Empty string if passed value is empty
 	 */
 	public static function attr($name, $value) {
-		$value = str_replace("\n", ' ', $value);
+		if (is_string($value)) {
+			$value = str_replace("\n", ' ', $value);
+		}
 		if ($value === self::EMPTY_ATTRIBUTE) {
 			$value = '';
 		} else if (empty($value) && strval($value) !== '0') {
@@ -486,7 +497,7 @@ class html
 	 * @return string
 	 */
 	public static function script_js($content) {
-		$content = "<!--// <![CDATA[\n" . $content . "\n// ]]> -->";
+		//$content = "<!--// <![CDATA[\n" . $content . "\n// ]]> -->";
 		$attrs = array(
 			'type' => 'text/javascript'
 		);
@@ -625,11 +636,11 @@ class html
 	 * 
 	 * @since 0.5.1
 	 * 
-	 * @param array $rows Array of arrays of body cells. Cells must be already formated with either <td> or <th>
-	 * @param array $head Array of arrays of head cells. Cells must be already formated with either <td> or <th>
+	 * @param array $rows Array of arrays of body cells. Cells must be already formated with either &lt;td> or &lt;th>
+	 * @param array $head Array of arrays of head cells. Cells must be already formated with either &lt;td> or &lt;th>
 	 * @param string $summary Table summary
 	 * @param array $attr Additional html attributes
-	 * @param array $foot Array of arrays of foot cells. Cells must be already formated with either <td> or <th>
+	 * @param array $foot Array of arrays of foot cells. Cells must be already formated with either &lt;td> or &lt;th>
 	 *
 	 * @return string
 	 */
@@ -658,7 +669,12 @@ class html
 	/**
 	 * Build rows
 	 *
-	 * @param array  $rows Array or Array of arrays of cells. Cells must be already formated with either <td> or <th>
+	 * Paramter $rows is array that may contain
+	 *   - associate array with fields 'class' and 'content
+	 *   - array of cells as string. Cells must be already formated with either \<td> or \<th>
+	 *   - strings, which must be already formatted \<tr>
+     *
+	 * @param array $rows
 	 */
 	private static function table_build_rows($rows) {
 		$ret = '';
@@ -667,35 +683,43 @@ class html
 
 		// Test if $rows is array or array of arrays;
 		if ($c && !is_array(reset($rows))) {
-			$rows = array($rows);
+			$test = $rows[0];
+			$contains_rows = is_string($test) && GyroString::starts_with($test, '<tr');
+			if (!$contains_rows) {
+				$rows = array($rows);
+			}
 		}
 
 		// Iterate and output
 		foreach($rows as $row) {
-			$arr_cls = array();
-
-			// row is
-			// EITHER array("content" => $content, "class" => $class)
-			// OR array of strings
-			if (array_key_exists('content', $row)) {
-				$cells = $row['content'];
-				$cls = Arr::get_item($row, 'class', '');
-				if ($cls) {
-					$arr_cls[] = $cls;
-				}
+			if (is_string($row)) {
+				$ret .= $row;
 			} else {
-				$cells = $row;
-			}
+				$arr_cls = array();
 
-			$arr_cls[] = (++$i % 2) ? 'uneven' : 'even';
-			if ($i === 1) {
-				$arr_cls[] = 'first';
-			}
-			if ($i === $c) {
-				$arr_cls[] = 'last';
-			}
+				// row is
+				// EITHER array("content" => $content, "class" => $class)
+				// OR array of strings
+				if (array_key_exists('content', $row)) {
+					$cells = $row['content'];
+					$cls = Arr::get_item($row, 'class', '');
+					if ($cls) {
+						$arr_cls[] = $cls;
+					}
+				} else {
+					$cells = $row;
+				}
 
-			$ret .= html::tr($cells, array('class' => $arr_cls));
+				$arr_cls[] = (++$i % 2) ? 'uneven' : 'even';
+				if ($i === 1) {
+					$arr_cls[] = 'first';
+				}
+				if ($i === $c) {
+					$arr_cls[] = 'last';
+				}
+
+				$ret .= html::tr($cells, array('class' => $arr_cls));
+			}
 		}
 		return $ret;
 	}
