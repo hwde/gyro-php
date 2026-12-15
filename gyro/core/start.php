@@ -61,6 +61,10 @@ Common::preprocess_input();
 //NOTE: display_errors MUST BE OFF in php.ini
 if (Config::has_feature(Config::THROW_ON_WARNING)) {
 	function ___errhandler($errno, $errstr, $errfile, $errline) {
+		if (!(error_reporting() & $errno)) {
+			// Suppressed by @ (PHP 8 keeps fatal bits set, so do not test for 0) or by error_reporting()
+			return false;
+		}
 		$msg = $errno . ': ' . $errstr;
 		$msg .= "\n\n";
 		$msg .= 'File: ' . $errfile . ' -- Line: ' . $errline;
