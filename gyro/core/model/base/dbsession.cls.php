@@ -7,18 +7,20 @@ Load::models(array('sessions'));
  * @author Gerd Riesselmann
  * @ingroup Model
  */
-class DBSession implements ISessionHandler, SessionHandlerInterface {
+class DBSession implements ISessionHandler {
 	/**
 	 * Open a session
-	 */ 
-	public function open($save_path, $session_name): bool {
+	 */
+    #[ReturnTypeWillChange]
+    public function open(string $save_path, string $session_name) {
 		return true;
 	}
 	
 	/**
 	 * Close a session
 	 */
-	public function close(): bool {
+    #[ReturnTypeWillChange]
+    public function close() {
 		//Note that for security reasons the Debian and Ubuntu distributions of 
 		//php do not call _gc to remove old sessions, but instead run /etc/cron.d/php*, 
 		//which check the value of session.gc_maxlifetime in php.ini and delete the session 
@@ -33,7 +35,8 @@ class DBSession implements ISessionHandler, SessionHandlerInterface {
 	/**
 	 * Load session data from database
 	 */
-	public function read($key): string {
+    #[ReturnTypeWillChange]
+    public function read(string $key) {
 		// Write and Close handlers are called after destructing objects since PHP 5.0.5
 		// Thus destructors can use sessions but session handler can't use objects.
 		// So we are moving session closure before destructing objects.
@@ -48,7 +51,8 @@ class DBSession implements ISessionHandler, SessionHandlerInterface {
 	/**
 	 * Write session data to DB
 	 */
-	public function write($key, $value): bool {
+    #[ReturnTypeWillChange]
+    public function write(string $key, string $value) {
 		try {
 			// Rollback any open transactions, if there are any
 			//DB::rollback();
@@ -74,7 +78,8 @@ class DBSession implements ISessionHandler, SessionHandlerInterface {
 	/**
 	 * Delete a session
 	 */
-	public function destroy($key): bool {
+    #[ReturnTypeWillChange]
+    public function destroy(string $key) {
 		try {
 			$sess = new DAOSessions();
 			$sess->id = $key;
@@ -89,16 +94,16 @@ class DBSession implements ISessionHandler, SessionHandlerInterface {
 	/**
 	 * Delete outdated sessions
 	 */
-	public function gc($lifetime): int|false {
+    #[ReturnTypeWillChange]
+    public function gc(int $lifetime) {
 		if (Session::is_started()) {
 			try {
 				$sess = new DAOSessions();
 				$sess->add_where('modificationdate', '<', time() - $lifetime);
 				$sess->delete(DataObjectBase::WHERE_ONLY);
-                return 0;
 			} catch (Exception $ex) {
 			}
 		}
-		return 0;
+		return true;
 	}
 }

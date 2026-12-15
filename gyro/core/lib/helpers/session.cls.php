@@ -15,14 +15,14 @@ class Session {
 	const STARTED_BY_GYRO = '_GYSS__';
 	const FINGERPRINT = '_GYRO_FINGERPRINT_';
 	
-	private static SessionHandlerInterface $handler;
+	private static $handler;
 	
 	/**
 	 * Set session handler instance
 	 * 
 	 * @param ISessionHandler $handler
 	 */
-	public static function set_handler(SessionHandlerInterface $handler) {
+	public static function set_handler($handler) {
 		self::$handler = $handler;
 	}
 
@@ -33,7 +33,7 @@ class Session {
 	 */
 	private static function init_handler() {
 		if (self::$handler) {
-			session_set_save_handler(self::$handler, true);
+			session_set_save_handler(self::$handler);
 		}
 	}
 	
@@ -136,7 +136,11 @@ class Session {
 				$_SESSION = $backup;
 			}
 			else {
-				session_regenerate_id(true);
+				if (self::is_started()) {
+					session_regenerate_id(true);
+				} else {
+					self::do_start();
+				}
 			}
 		}
 	}

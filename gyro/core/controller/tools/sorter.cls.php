@@ -103,6 +103,7 @@ class Sorter implements IDBQueryModifier {
 			$arr_colums[$column] = $this->create_column_array($data, $order, $column);
 		}
 
+		$current_column = null;
 		$current_column_obj = $this->sorter_data['current_column_object']; 
 		if ($current_column_obj) {
 			$current_column = $this->create_column_array($current_column_obj, $order, $this->sorter_data['current_column_key']);

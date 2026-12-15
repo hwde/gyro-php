@@ -23,9 +23,13 @@ require_once GYRO_CORE_DIR . 'constants.inc.php';
 if (Config::has_feature(Config::TESTMODE)) {
 	ini_set('display_errors', 1);
 	ini_set('log_errors', 1);
-	error_reporting(E_ALL);
-}
-else {
+    if (PHP_VERSION_ID < 80400) {
+        // E_STRICT is deprecated since PHP 8.4
+        error_reporting(E_ALL | E_STRICT);
+    } else {
+        error_reporting(E_ALL);
+    }
+} else {
 	ini_set('display_errors', 0);
 	ini_set('log_errors', 1);
 	if (defined('E_DEPRECATED')) {
@@ -57,6 +61,10 @@ Common::preprocess_input();
 //NOTE: display_errors MUST BE OFF in php.ini
 if (Config::has_feature(Config::THROW_ON_WARNING)) {
 	function ___errhandler($errno, $errstr, $errfile, $errline) {
+		if (!(error_reporting() & $errno)) {
+			// Suppressed by @ (PHP 8 keeps fatal bits set, so do not test for 0) or by error_reporting()
+			return false;
+		}
 		$msg = $errno . ': ' . $errstr;
 		$msg .= "\n\n";
 		$msg .= 'File: ' . $errfile . ' -- Line: ' . $errline;
@@ -76,7 +84,9 @@ if (file_exists(APP_INCLUDE_ABSPATH . 'modules.php')) {
 // Check if domain is OK. That is redirect domain.com to www.domain.com, if www.domain.com is APP_URL_DOMAIN )
 if (Config::has_feature(Config::FORCE_FULL_DOMAINNAME)) {
 	$url_cur = Url::current();
-	$url_domain = Url::current()->set_host(Config::get_value(Config::URL_DOMAIN));
+	$url_domain = Url::current()
+        ->set_host(Config::get_value(Config::URL_DOMAIN))
+		->set_scheme(Config::get_value(Config::DEFAULT_SCHEME));
 	if ($url_domain->build() != $url_cur->build()) {
 		$url_domain->redirect(Config::has_feature(Config::TESTMODE) ? Url::TEMPORARY : Url::PERMANENT);
 		exit;
